@@ -1,0 +1,43 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: go.mod
+
+      - name: gofmt
+        run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
+
+      - name: Vet and test
+        run: go vet ./... && go test ./...
+
+      - name: Build every release target
+        run: |
+          set -euo pipefail
+          for target in darwin/amd64 darwin/arm64 linux/amd64 linux/arm64; do
+            CGO_ENABLED=0 GOOS=${target%/*} GOARCH=${target#*/} go build -o /dev/null ./cmd/fleetctl
+          done
+
+      - name: Formula renders
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          for t in darwin_amd64 darwin_arm64 linux_amd64 linux_arm64; do
+            printf '%064d  fleetctl_v0.0.0_%s.tar.gz\n' 0 "$t"
+          done > dist/SHA256SUMS
+          .github/scripts/render-formula.sh v0.0.0 dist/SHA256SUMS | ruby -c
