@@ -49,11 +49,15 @@ func newRootCmd() *cobra.Command {
 		Version:       version,
 		SilenceUsage:  true,
 		SilenceErrors: true,
+		Args:          cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			return printVersion(cmd)
+		},
 	}
 	root.PersistentFlags().StringVar(&g.server, "server", "", "fleetcom API URL (default $FLEETCTL_SERVER, else the last login)")
 	root.PersistentFlags().StringVarP(&g.output, "output", "o", "", "output format: table, yaml or json (default table for lists, yaml otherwise)")
 	root.PersistentFlags().BoolVar(&noColor, "no-color", false, "no colours (also off with NO_COLOR, TERM=dumb, or output that is not a terminal)")
-	root.AddCommand(newLoginCmd(g), newLogoutCmd(g), newWhoamiCmd(g),
+	root.AddCommand(newLoginCmd(g), newLogoutCmd(g), newWhoamiCmd(g), newVersionCmd(g),
 		newAccountsCmd(g), newClustersCmd(g), newJobsCmd(g), newZonesCmd(g), newWorkersCmd(g))
 	return root
 }
