@@ -1,6 +1,9 @@
 package main
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestCompareVersions(t *testing.T) {
 	cases := []struct {
@@ -32,13 +35,16 @@ func TestVersionCmdPrintsVersion(t *testing.T) {
 	}
 }
 
-func TestBareInvocationPrintsVersion(t *testing.T) {
+func TestBareInvocationPrintsHelpThenVersion(t *testing.T) {
 	isolate(t)
 	stdout, _, err := run(t, "")
 	if err != nil {
 		t.Fatalf("bare invocation: %v", err)
 	}
-	if stdout != "fleetctl dev\n" {
-		t.Errorf("stdout = %q, want %q", stdout, "fleetctl dev\n")
+	if !strings.Contains(stdout, "Usage:") {
+		t.Errorf("stdout = %q, want it to contain the standard help", stdout)
+	}
+	if !strings.HasSuffix(stdout, "fleetctl dev\n") {
+		t.Errorf("stdout = %q, want it to end with the version", stdout)
 	}
 }

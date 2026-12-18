@@ -51,6 +51,10 @@ func newRootCmd() *cobra.Command {
 		SilenceErrors: true,
 		Args:          cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
+			if err := cmd.Help(); err != nil {
+				return err
+			}
+			fmt.Fprintln(cmd.OutOrStdout())
 			return printVersion(cmd)
 		},
 	}
