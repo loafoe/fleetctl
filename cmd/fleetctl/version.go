@@ -30,25 +30,26 @@ func newVersionCmd(g *globals) *cobra.Command {
 // GitHub. The check is never fatal: fleetctl must keep working offline or against a dev build.
 func printVersion(cmd *cobra.Command) error {
 	out, p := cmd.OutOrStdout(), painter(cmd.OutOrStdout())
-	fmt.Fprintf(out, "fleetctl %s\n", version)
 	if version == "dev" {
+		fmt.Fprintf(out, "fleetctl %s\n", version)
 		return nil
 	}
 	ctx, cancel := context.WithTimeout(cmd.Context(), 5*time.Second)
 	defer cancel()
 	latest, err := latestFleetctlRelease(ctx)
 	if err != nil {
+		fmt.Fprintf(out, "fleetctl %s\n", version)
 		fmt.Fprintln(cmd.ErrOrStderr(), p.Dim(fmt.Sprintf("(could not check for a newer release: %v)", err)))
 		return nil
 	}
 	switch compareVersions(version, latest) {
 	case -1:
-		fmt.Fprintln(out, p.Yellow(fmt.Sprintf("a newer release is available: %s (you have %s)", latest, version)))
+		fmt.Fprintf(out, "fleetctl %s %s\n", version, p.Yellow(fmt.Sprintf("(a newer release is available: %s)", latest)))
 		fmt.Fprintf(out, "  https://github.com/%s/releases/tag/%s\n", fleetctlReleaseRepo, latest)
 	case 1:
-		fmt.Fprintln(out, p.Dim(fmt.Sprintf("running %s, ahead of the latest release %s", version, latest)))
+		fmt.Fprintf(out, "fleetctl %s %s\n", version, p.Dim(fmt.Sprintf("(ahead of the latest release %s)", latest)))
 	default:
-		fmt.Fprintln(out, p.Green("up to date"))
+		fmt.Fprintf(out, "fleetctl %s %s\n", version, p.Green("(up to date)"))
 	}
 	return nil
 }
