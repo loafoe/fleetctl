@@ -1,8 +1,10 @@
 package main
 
 import (
+	"context"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestCompareVersions(t *testing.T) {
@@ -32,6 +34,27 @@ func TestVersionCmdPrintsVersion(t *testing.T) {
 	}
 	if stdout != "fleetctl dev\n" {
 		t.Errorf("stdout = %q, want %q", stdout, "fleetctl dev\n")
+	}
+}
+
+func TestCachedLatestFleetctlReleaseUsesFreshCache(t *testing.T) {
+	isolate(t)
+	cfg, err := loadConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg.VersionCheck = &versionCheckCache{CheckedAt: time.Now(), Latest: "v1.2.3"}
+	if err := cfg.save(); err != nil {
+		t.Fatal(err)
+	}
+	// A fresh cache entry must short-circuit before ever reaching the network, so this must
+	// return the cached value regardless of connectivity.
+	latest, err := cachedLatestFleetctlRelease(context.Background())
+	if err != nil {
+		t.Fatalf("cachedLatestFleetctlRelease: %v", err)
+	}
+	if latest != "v1.2.3" {
+		t.Errorf("latest = %q, want the cached %q", latest, "v1.2.3")
 	}
 }
 

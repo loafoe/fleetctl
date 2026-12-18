@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/loafoe/fleetctl/pkg/client"
 )
@@ -15,9 +16,18 @@ import (
 // config is fleetctl's state: the servers logged in to and their tokens. It holds
 // refresh tokens, so it is written 0600 in a 0700 directory.
 type config struct {
-	Current string                   `json:"current,omitempty"`
-	Servers map[string]*serverConfig `json:"servers,omitempty"`
-	path    string
+	Current      string                   `json:"current,omitempty"`
+	Servers      map[string]*serverConfig `json:"servers,omitempty"`
+	VersionCheck *versionCheckCache       `json:"versionCheck,omitempty"`
+	path         string
+}
+
+// versionCheckCache is the last GitHub release fleetctl saw, so repeated invocations don't
+// each spend one of GitHub's 60 unauthenticated requests/hour (shared by everyone behind the
+// same office network or CGNAT) just to print the version.
+type versionCheckCache struct {
+	CheckedAt time.Time `json:"checkedAt"`
+	Latest    string    `json:"latest"`
 }
 
 type serverConfig struct {

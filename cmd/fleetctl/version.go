@@ -15,6 +15,10 @@ import (
 // fleetctlReleaseRepo is where fleetctl's own binaries are published.
 const fleetctlReleaseRepo = "loafoe/fleetctl"
 
+// versionCheckTTL is how long a cached latest-release check is trusted before fleetctl asks
+// GitHub again.
+const versionCheckTTL = 24 * time.Hour
+
 func newVersionCmd(g *globals) *cobra.Command {
 	return &cobra.Command{
 		Use:   "version",
@@ -34,9 +38,7 @@ func printVersion(cmd *cobra.Command) error {
 		fmt.Fprintf(out, "fleetctl %s\n", version)
 		return nil
 	}
-	ctx, cancel := context.WithTimeout(cmd.Context(), 5*time.Second)
-	defer cancel()
-	latest, err := latestFleetctlRelease(ctx)
+	latest, err := cachedLatestFleetctlRelease(cmd.Context())
 	if err != nil {
 		fmt.Fprintf(out, "fleetctl %s\n", version)
 		fmt.Fprintln(cmd.ErrOrStderr(), p.Dim(fmt.Sprintf("(could not check for a newer release: %v)", err)))
@@ -56,6 +58,27 @@ func printVersion(cmd *cobra.Command) error {
 
 type githubRelease struct {
 	TagName string `json:"tag_name"`
+}
+
+// cachedLatestFleetctlRelease is latestFleetctlRelease, but checks GitHub only once per
+// versionCheckTTL, caching the result in fleetctl's config file. A load or save failure just
+// falls back to an uncached check: the version command must still work without a config file.
+func cachedLatestFleetctlRelease(ctx context.Context) (string, error) {
+	cfg, cfgErr := loadConfig()
+	if cfgErr == nil && cfg.VersionCheck != nil && time.Since(cfg.VersionCheck.CheckedAt) < versionCheckTTL {
+		return cfg.VersionCheck.Latest, nil
+	}
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	latest, err := latestFleetctlRelease(ctx)
+	if err != nil {
+		return "", err
+	}
+	if cfgErr == nil {
+		cfg.VersionCheck = &versionCheckCache{CheckedAt: time.Now(), Latest: latest}
+		_ = cfg.save()
+	}
+	return latest, nil
 }
 
 // latestFleetctlRelease returns the tag name of the latest GitHub release of fleetctlReleaseRepo,
