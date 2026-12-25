@@ -334,7 +334,7 @@ fleetctl clusters apply, or the next API job undoes local edits.`,
 	imp.Flags().StringVarP(&importFile, "file", "f", "", "the stack's Pulumi.<stack>.yaml (- for stdin)")
 	_ = imp.MarkFlagRequired("file")
 
-	cmd.AddCommand(list, get, apply, preview, bootstrapCmd, destroy, redeploy, prune, protect, unprotect, imp, newSecretsCmd(g), newUpCmd(g), newKubeconfigCmd(g), newBumpCmd(g))
+	cmd.AddCommand(list, get, apply, preview, bootstrapCmd, destroy, redeploy, prune, protect, unprotect, imp, newSecretsCmd(g), newUpCmd(g), newKubeconfigCmd(g), newBumpCmd(g), newClusterAccessCmd(g))
 	return cmd
 }
 

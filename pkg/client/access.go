@@ -260,6 +260,28 @@ func (c *Client) PutApp(ctx context.Context, name string, req AppRequest) (AppSe
 	return out, err
 }
 
+// ClusterAccessChange is the outcome of wiring a cluster's Argo CD to application access.
+type ClusterAccessChange struct {
+	App     *App   `json:"app,omitempty" yaml:"app,omitempty"`
+	Job     *Job   `json:"job,omitempty" yaml:"job,omitempty"`
+	Warning string `json:"warning,omitempty" yaml:"warning,omitempty"`
+}
+
+// EnableClusterAccess registers a cluster's Argo CD as an application and queues the up
+// that applies it. replace takes over from a login it already has.
+func (c *Client) EnableClusterAccess(ctx context.Context, stack string, replace bool) (ClusterAccessChange, error) {
+	var out ClusterAccessChange
+	err := c.send(ctx, http.MethodPut, "/v1/clusters/"+url.PathEscape(stack)+"/access", map[string]any{"replace": replace}, &out)
+	return out, err
+}
+
+// DisableClusterAccess removes a cluster's Argo CD from application access.
+func (c *Client) DisableClusterAccess(ctx context.Context, stack string) (ClusterAccessChange, error) {
+	var out ClusterAccessChange
+	err := c.send(ctx, http.MethodDelete, "/v1/clusters/"+url.PathEscape(stack)+"/access", nil, &out)
+	return out, err
+}
+
 // DeleteApp removes an app, its client and its bindings.
 func (c *Client) DeleteApp(ctx context.Context, name string) error {
 	return c.send(ctx, http.MethodDelete, "/v1/apps/"+url.PathEscape(name), nil, nil)
