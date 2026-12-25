@@ -62,7 +62,8 @@ func newRootCmd() *cobra.Command {
 	root.PersistentFlags().StringVarP(&g.output, "output", "o", "", "output format: table, yaml or json (default table for lists, yaml otherwise)")
 	root.PersistentFlags().BoolVar(&noColor, "no-color", false, "no colours (also off with NO_COLOR, TERM=dumb, or output that is not a terminal)")
 	root.AddCommand(newLoginCmd(g), newLogoutCmd(g), newWhoamiCmd(g), newVersionCmd(g),
-		newAccountsCmd(g), newClustersCmd(g), newJobsCmd(g), newZonesCmd(g), newWorkersCmd(g))
+		newAccountsCmd(g), newClustersCmd(g), newJobsCmd(g), newZonesCmd(g), newWorkersCmd(g),
+		newAppsCmd(g), newGroupsCmd(g), newUsersCmd(g))
 	return root
 }
 
